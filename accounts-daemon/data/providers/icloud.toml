@@ -1,0 +1,14 @@
+[provider]
+id = "icloud"
+display_name = "iCloud"
+auth_type = "AppSpecificPassword"
+icon = "icloud.svg"
+brand_color = "#3478F6"
+services = ["Calendar", "Contacts", "Files"]
+
+# iCloud uses Apple ID + app-specific password (NOT your regular Apple ID password).
+# Generate an app-specific password at: https://appleid.apple.com/account/manage
+# Enter your Apple ID email as username and the app-specific password as password.
+[provider.api]
+api_base = "https://caldav.icloud.com"
+provider_kind = "icloud"

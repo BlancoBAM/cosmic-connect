@@ -1,4 +1,6 @@
-use crate::models::{Account, Provider};
+// SPDX-License-Identifier: GPL-3.0-only
+
+use crate::models::Account;
 use cosmic_config::{
     self, Config, CosmicConfigEntry, Error, cosmic_config_derive::CosmicConfigEntry,
 };
@@ -7,6 +9,10 @@ use uuid::Uuid;
 
 pub const CONFIG_VERSION: u64 = 1;
 
+/// Persisted application configuration — stores the list of connected accounts.
+///
+/// Provider metadata is **not** stored here; it is loaded at runtime from
+/// the provider TOML config files by the daemon's ProviderRegistry.
 #[derive(Clone, Default, Debug, PartialEq, Deserialize, Serialize, CosmicConfigEntry)]
 pub struct AccountsConfig {
     pub accounts: Vec<Account>,
@@ -14,7 +20,7 @@ pub struct AccountsConfig {
 
 impl AccountsConfig {
     pub fn config_handler() -> Option<Config> {
-        Config::new("dev.edfloreshz.AccountsDaemon", CONFIG_VERSION).ok()
+        Config::new("io.github.blancobam.CosmicConnectDaemon", CONFIG_VERSION).ok()
     }
 
     pub fn config() -> AccountsConfig {
@@ -32,7 +38,7 @@ impl AccountsConfig {
     pub fn save_account(&mut self, account: &Account) -> Result<(), Error> {
         let mut accounts = self.accounts.clone();
         if let Some(existing) = accounts.iter_mut().find(|a| a.id == account.id) {
-            existing.clone_from(&account);
+            existing.clone_from(account);
         } else {
             accounts.push(account.clone());
         }
@@ -59,9 +65,10 @@ impl AccountsConfig {
         self.accounts.iter().find(|a| a.id == *id).cloned()
     }
 
-    pub fn account_exists(&self, username: &String, provider: &Provider) -> bool {
+    /// Check whether an account with the given username already exists for a provider.
+    pub fn account_exists(&self, username: &str, provider_id: &str) -> bool {
         self.accounts
             .iter()
-            .any(|a| a.username == *username && a.provider == *provider)
+            .any(|a| a.username == username && a.provider_id == provider_id)
     }
 }

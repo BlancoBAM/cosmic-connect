@@ -1,0 +1,14 @@
+[provider]
+id = "nextcloud"
+display_name = "Nextcloud"
+auth_type = "UsernamePassword"
+icon = "nextcloud.svg"
+brand_color = "#0082C9"
+services = ["Calendar", "Contacts", "Files"]
+
+# Nextcloud uses app-specific passwords for CalDAV/WebDAV.
+# In Nextcloud: Settings → Security → Devices & sessions → Create new app password.
+# Enter your Nextcloud server URL, username, and the generated app password.
+[provider.api]
+api_base = "https://your-nextcloud-server.example.com"
+provider_kind = "generic_password"

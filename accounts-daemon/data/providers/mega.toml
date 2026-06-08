@@ -1,0 +1,12 @@
+[provider]
+id = "mega"
+display_name = "MEGA"
+auth_type = "UsernamePassword"
+icon = "mega.svg"
+brand_color = "#D9272E"
+services = ["Files"]
+
+# MEGA authenticates via their own JSON API — no OAuth2 app registration needed.
+[provider.api]
+api_base = "https://g.api.mega.co.nz"
+provider_kind = "mega"

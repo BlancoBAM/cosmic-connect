@@ -2,10 +2,10 @@
 name = "accounts-daemon"
 version = "0.1.0"
 edition = "2024"
-description = "Online accounts for COSMIC daemon service"
+description = "CosmicConnect daemon service — background account management"
 
 [dependencies]
-accounts = { path = ".." }
+accounts = { path = "..", package = "cosmic-connect" }
 zbus = { workspace = true }
 axum = "0.8.4"
 serde = { workspace = true }
@@ -23,6 +23,10 @@ cosmic-config = { workspace = true }
 thiserror = { workspace = true }
 url = { workspace = true }
 async-trait = "0.1.89"
+sha2 = { workspace = true }
+base64 = { workspace = true }
+rand = { workspace = true }
+dirs = { workspace = true }
 
 [[bin]]
 name = "accounts-daemon"

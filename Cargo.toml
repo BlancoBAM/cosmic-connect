@@ -1,10 +1,10 @@
 [package]
 edition = "2024"
-name = "accounts"
+name = "cosmic-connect"
 version = "0.1.0"
-authors = ["Eduardo Flores <edfloreshz@gmail.com>"]
-description = "Online account management service for the COSMIC desktop."
-repository = "https://github.com/cosmic-utils/accounts"
+authors = ["BlancoBAM"]
+description = "Online account management service for the COSMIC desktop. Fork of https://github.com/cosmic-utils/accounts."
+repository = "https://github.com/BlancoBAM/cosmic-connect"
 
 [dependencies]
 async-trait = "0.1.89"
@@ -56,6 +56,10 @@ toml = "0.8"
 tracing = "0.1"
 tracing-subscriber = "0.3"
 url = "2.4"
+sha2 = "0.10"
+base64 = "0.22"
+rand = "0.8"
+dirs = "5.0"
 
 [workspace.dependencies.chrono]
 version = "0.4"

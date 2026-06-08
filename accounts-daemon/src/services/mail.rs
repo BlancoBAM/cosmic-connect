@@ -21,7 +21,7 @@ impl MailService {
     }
 }
 
-#[interface(name = "dev.edfloreshz.Accounts.Mail")]
+#[interface(name = "io.github.blancobam.CosmicConnect.Mail")]
 impl MailService {
     /// Email address - matches GOA's EmailAddress property
     #[zbus(property)]
@@ -157,7 +157,7 @@ impl Service for MailService {
     }
 
     fn interface_name(&self) -> &str {
-        "dev.edfloreshz.Accounts.Mail"
+        "io.github.blancobam.CosmicConnect.Mail"
     }
 
     fn is_supported(&self, account: &Account) -> bool {

@@ -1,0 +1,26 @@
+[provider]
+id = "gitlab"
+display_name = "GitLab"
+auth_type = "OAuth2"
+icon = "gitlab.svg"
+brand_color = "#FC6D26"
+services = ["GitCredentials"]
+
+# Requires registering an OAuth2 app at https://gitlab.com/-/profile/applications
+# Set Redirect URI to http://127.0.0.1:8080/callback and enable relevant scopes.
+[provider.oauth2]
+client_id = "YOUR_GITLAB_CLIENT_ID"
+client_secret = "YOUR_GITLAB_CLIENT_SECRET"
+auth_url = "https://gitlab.com/oauth/authorize"
+token_url = "https://gitlab.com/oauth/token"
+redirect_uri = "http://127.0.0.1:8080/callback"
+scopes = [
+    "read_user",
+    "api",
+    "read_repository",
+    "write_repository",
+]
+user_info_url = "https://gitlab.com/api/v4/user"
+user_info_name_field = "name"
+user_info_username_field = "username"
+user_info_email_field = "email"

@@ -1,18 +1,29 @@
 [provider]
-client_id = "your-client-id"
-client_secret = "your-client-secret"
+id = "microsoft"
+display_name = "Microsoft"
+auth_type = "OAuth2"
+icon = "microsoft.svg"
+brand_color = "#00A4EF"
+services = ["Email", "Calendar", "Contacts", "Files"]
+
+[provider.oauth2]
+client_id = "YOUR_MICROSOFT_CLIENT_ID"
+client_secret = "YOUR_MICROSOFT_CLIENT_SECRET"
 auth_url = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
 token_url = "https://login.microsoftonline.com/common/oauth2/v2.0/token"
-redirect_uri = "http://localhost:8080/callback"
+redirect_uri = "http://127.0.0.1:8080/callback"
 scopes = [
     "offline_access",
     "openid",
     "email",
     "profile",
-    "https://graph.microsoft.com/user.read",
-    "https://graph.microsoft.com/mail.read",
-    "https://graph.microsoft.com/calendars.read",
-    "https://graph.microsoft.com/contacts.read",
-    "https://graph.microsoft.com/files.read",
+    "https://graph.microsoft.com/User.Read",
+    "https://graph.microsoft.com/Mail.Read",
+    "https://graph.microsoft.com/Calendars.ReadWrite",
+    "https://graph.microsoft.com/Contacts.Read",
+    "https://graph.microsoft.com/Files.Read",
 ]
-services = ["Email", "Calendar", "Contacts", "Files", "Documents"]
+user_info_url = "https://graph.microsoft.com/v1.0/me"
+user_info_name_field = "displayName"
+user_info_username_field = "userPrincipalName"
+user_info_email_field = "mail"

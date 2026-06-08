@@ -1,0 +1,13 @@
+[provider]
+id = "opendesktop"
+display_name = "OpenDesktop.org"
+auth_type = "UsernamePassword"
+icon = "opendesktop.svg"
+brand_color = "#479BF2"
+services = ["OpenDesktopStore"]
+
+# OpenDesktop.org uses username + password via the OCS API.
+# Works with opendesktop.org, store.kde.org, extensions.gnome.org (OCS-compatible).
+[provider.api]
+api_base = "https://api.opendesktop.org/ocs/v2"
+provider_kind = "generic_password"

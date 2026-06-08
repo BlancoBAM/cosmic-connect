@@ -1,0 +1,26 @@
+[provider]
+id = "github"
+display_name = "GitHub"
+auth_type = "OAuth2"
+icon = "github.svg"
+brand_color = "#24292F"
+services = ["GitCredentials"]
+
+# Requires registering an OAuth2 app at https://github.com/settings/developers
+# New OAuth App → set Homepage URL and callback to http://127.0.0.1:8080/callback
+[provider.oauth2]
+client_id = "YOUR_GITHUB_CLIENT_ID"
+client_secret = "YOUR_GITHUB_CLIENT_SECRET"
+auth_url = "https://github.com/login/oauth/authorize"
+token_url = "https://github.com/login/oauth/access_token"
+redirect_uri = "http://127.0.0.1:8080/callback"
+scopes = [
+    "read:user",
+    "user:email",
+    "repo",
+    "gist",
+]
+user_info_url = "https://api.github.com/user"
+user_info_name_field = "name"
+user_info_username_field = "login"
+user_info_email_field = "email"

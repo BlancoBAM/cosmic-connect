@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 use crate::{models::Account, proxy::CalendarProxy};
 use zbus::{Connection, fdo::Result};
 
@@ -12,7 +14,10 @@ impl CalendarClient {
         let connection = Connection::session().await?;
         let proxy = CalendarProxy::new(
             &connection,
-            format!("/dev/edfloreshz/Accounts/Calendar/{}", account.dbus_id()),
+            format!(
+                "/io/github/blancobam/CosmicConnect/Calendar/{}",
+                account.dbus_id()
+            ),
         )
         .await?;
         Ok(Self {

@@ -1,3 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// CosmicConnect daemon — background service providing:
+//   • D-Bus account management interface
+//   • OAuth2 HTTP callback server (localhost:8080)
+//   • Credential storage via secret-service
+
 use crate::{account::AccountsInterface, services::ServiceFactory};
 use accounts::{AccountsClient, models::Account};
 use axum::{Router, extract::Query, http::StatusCode, response::Html, routing::get};
@@ -16,8 +23,10 @@ mod storage;
 pub use error::{Error, Result};
 use zbus::Connection;
 
+/// Shared D-Bus connection, set once after the service is registered.
 pub static CONNECTION: OnceCell<Connection> = OnceCell::const_new();
 
+/// Query parameters received at the OAuth2 callback endpoint.
 #[derive(Debug, Deserialize)]
 struct CallbackQuery {
     code: Option<String>,
@@ -28,20 +37,20 @@ struct CallbackQuery {
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    // Initialize logging
     tracing_subscriber::fmt::init();
 
-    info!("Starting Accounts for COSMIC daemon with integrated HTTP server...");
+    info!("Starting CosmicConnect daemon (io.github.blancobam.CosmicConnect)");
 
+    // Bind the OAuth2 callback HTTP server
     let router = Router::new().route("/callback", get(handle_callback));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:8080")
         .await
-        .map_err(|e| Error::Io(e))?;
+        .map_err(Error::Io)?;
 
-    info!("HTTP server will listen on http://127.0.0.1:8080");
-    info!("OAuth callback URL: http://127.0.0.1:8080/callback");
+    info!("HTTP callback server: http://127.0.0.1:8080/callback");
 
-    info!("Setting up D-Bus connection...");
+    // Build and register the D-Bus service
+    info!("Registering D-Bus service: io.github.blancobam.CosmicConnect");
     let service = AccountsInterface::new()
         .await
         .map_err(|e| zbus::Error::Failure(e.to_string()))?;
@@ -56,143 +65,175 @@ async fn main() -> Result<()> {
     CONNECTION
         .set(
             zbus::connection::Builder::session()?
-                .name("dev.edfloreshz.Accounts")?
-                .serve_at("/dev/edfloreshz/Accounts/Account", service)?
+                .name("io.github.blancobam.CosmicConnect")?
+                .serve_at(
+                    "/io/github/blancobam/CosmicConnect/Account",
+                    service,
+                )?
                 .build()
                 .await?,
         )
         .unwrap();
 
+    // Register D-Bus services for accounts that are already configured
     for account in accounts {
         let services = ServiceFactory::create_services(&account);
-        for service in services {
-            service.add_service().await?;
+        for svc in services {
+            if let Err(e) = svc.add_service().await {
+                tracing::warn!("Failed to register service for account {}: {}", account.id, e);
+            }
         }
     }
 
-    info!("D-Bus service started on: dev.edfloreshz.Accounts");
-    info!("Object path: /dev/edfloreshz/Accounts");
-
-    info!("Accounts for COSMIC daemon started successfully");
+    info!("D-Bus service started at: /io/github/blancobam/CosmicConnect/Account");
+    info!("CosmicConnect daemon ready");
 
     axum::serve(listener, router).await.unwrap();
 
     Ok(())
 }
 
+/// Handle the OAuth2 redirect callback from the browser.
 async fn handle_callback(Query(params): Query<CallbackQuery>) -> (StatusCode, Html<String>) {
-    info!("Received OAuth callback: {:?}", params);
+    info!("OAuth2 callback received: code={}, state={}", params.code.is_some(), params.state.is_some());
 
     let Ok(mut client) = AccountsClient::new().await else {
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
-            Html("Accounts for COSMIC Client failed to initialize".to_string()),
+            Html(error_page("Service Unavailable", "The CosmicConnect daemon client failed to initialise.")),
         );
     };
 
     if let Some(error) = &params.error {
-        let html = format!(
-            r#"
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>Authentication Error</title>
-                <style>
-                    body {{ font-family: sans-serif; margin: 40px; text-align: center; }}
-                    .error {{ color: #d73a49; background: #ffeef0; padding: 20px; border-radius: 8px; }}
-                </style>
-            </head>
-            <body>
-                <div class="error">
-                    <h2>Authentication Failed</h2>
-                    <p><strong>Error:</strong> {}</p>
-                    <p><strong>Description:</strong> {}</p>
-                    <p>You can close this window.</p>
-                </div>
-            </body>
-            </html>
-            "#,
-            error,
-            params
-                .error_description
-                .as_deref()
-                .unwrap_or("No description")
+        let description = params.error_description.as_deref().unwrap_or("No description");
+        tracing::error!("OAuth2 error: {} — {}", error, description);
+        return (
+            StatusCode::BAD_REQUEST,
+            Html(error_page(
+                "Authentication Failed",
+                &format!("<strong>Error:</strong> {}<br><strong>Description:</strong> {}", error, description),
+            )),
         );
-        (StatusCode::BAD_REQUEST, Html(html))
-    } else if let (Some(authorization_code), Some(csrf_token)) = (params.code, params.state) {
+    }
+
+    if let (Some(authorization_code), Some(csrf_token)) = (params.code, params.state) {
         let account_id = match client
             .complete_authentication(&csrf_token, &authorization_code)
             .await
         {
             Ok(account_id) => {
                 match client.account_added(&account_id).await {
-                    Ok(_) => {
-                        tracing::info!("Account added with ID: {}", account_id);
-                    }
-                    Err(err) => {
-                        tracing::error!("Failed to add account: {}", err);
-                    }
+                    Ok(_) => info!("Account added: {}", account_id),
+                    Err(e) => tracing::error!("Failed to emit account_added: {}", e),
                 }
                 account_id
             }
-            Err(_err) => {
-                if matches!(Error::AccountAlreadyExists, _err) {
-                    match client.account_exists().await {
-                        Ok(_) => {
-                            tracing::info!("Account already exists");
-                        }
-                        Err(err) => {
-                            tracing::error!("Failed to check account existence: {}", err);
-                        }
-                    }
+            Err(err) => {
+                let err_str = err.to_string();
+                if err_str.contains("already exists") {
+                    let _ = client.account_exists().await;
+                    tracing::info!("Account already exists");
+                    return (
+                        StatusCode::CONFLICT,
+                        Html(error_page(
+                            "Account Already Exists",
+                            "This account is already connected. You can close this window.",
+                        )),
+                    );
                 }
+                tracing::error!("Authentication failed: {}", err);
                 return (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    Html(format!("Failed to authenticate user: {}", _err)),
+                    Html(error_page("Authentication Failed", &err_str)),
                 );
             }
         };
 
-        tracing::info!("User authenticated with ID: {}", account_id);
-
-        let html = r#"
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>Authentication Success</title>
-                <style>
-                    body { font-family: sans-serif; margin: 40px; text-align: center; }
-                    .success { color: #28a745; background: #d4edda; padding: 20px; border-radius: 8px; }
-                </style>
-            </head>
-            <body>
-                <div class="success">
-                    <h2>Authentication Successful!</h2>
-                    <p>You can now close this window.</p>
-                </div>
-            </body>
-            </html>
-        "#;
-        (StatusCode::OK, Html(html.to_string()))
+        info!("Authentication successful for account: {}", account_id);
+        (StatusCode::OK, Html(success_page()))
     } else {
-        let html = r#"
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>Invalid Callback</title>
-                <style>
-                    body { font-family: sans-serif; margin: 40px; text-align: center; }
-                    .warning { color: #856404; background: #fff3cd; padding: 20px; border-radius: 8px; }
-                </style>
-            </head>
-            <body>
-                <div class="warning">
-                    <h2>Invalid Callback</h2>
-                    <p>Missing required parameters.</p>
-                </div>
-            </body>
-            </html>
-        "#;
-        (StatusCode::BAD_REQUEST, Html(html.to_string()))
+        (
+            StatusCode::BAD_REQUEST,
+            Html(error_page("Invalid Callback", "Missing required parameters (code, state).")),
+        )
     }
+}
+
+fn success_page() -> String {
+    r#"<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Authentication Successful — CosmicConnect</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e; color: #e8e8f0;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; padding: 2rem;
+    }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px; padding: 2.5rem 3rem;
+      max-width: 480px; width: 100%;
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+    .icon { font-size: 3rem; margin-bottom: 1rem; }
+    h1 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #a8d8a8; }
+    p { color: #a0a0b0; line-height: 1.6; }
+    .close-note { margin-top: 1.5rem; font-size: 0.875rem; opacity: 0.7; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">✅</div>
+    <h1>Authentication Successful!</h1>
+    <p>Your account has been connected to CosmicConnect.</p>
+    <p class="close-note">You can now close this window and return to the app.</p>
+  </div>
+</body>
+</html>"#.to_string()
+}
+
+fn error_page(title: &str, message: &str) -> String {
+    format!(
+        r#"<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{title} — CosmicConnect</title>
+  <style>
+    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+    body {{
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e; color: #e8e8f0;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; padding: 2rem;
+    }}
+    .card {{
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px; padding: 2.5rem 3rem;
+      max-width: 480px; width: 100%;
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }}
+    .icon {{ font-size: 3rem; margin-bottom: 1rem; }}
+    h1 {{ font-size: 1.5rem; margin-bottom: 0.5rem; color: #d87070; }}
+    p {{ color: #a0a0b0; line-height: 1.6; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">⚠️</div>
+    <h1>{title}</h1>
+    <p>{message}</p>
+    <p style="margin-top:1.5rem;font-size:0.875rem;opacity:0.7">You can close this window.</p>
+  </div>
+</body>
+</html>"#
+    )
 }

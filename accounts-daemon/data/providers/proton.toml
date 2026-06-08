@@ -1,0 +1,13 @@
+[provider]
+id = "proton"
+display_name = "Proton"
+auth_type = "UsernamePassword"
+icon = "proton.svg"
+brand_color = "#6D4AFF"
+services = ["Email", "Calendar", "Files", "Vpn", "PasswordManager"]
+
+# Proton uses SRP (Secure Remote Password) — no OAuth2 app registration needed.
+# Authentication happens via Proton's own API using username + password.
+[provider.api]
+api_base = "https://mail.proton.me/api"
+provider_kind = "proton"

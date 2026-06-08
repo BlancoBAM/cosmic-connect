@@ -1,0 +1,26 @@
+[provider]
+id = "bitbucket"
+display_name = "Bitbucket"
+auth_type = "OAuth2"
+icon = "bitbucket.svg"
+brand_color = "#0052CC"
+services = ["GitCredentials"]
+
+# Requires registering an OAuth2 consumer at https://bitbucket.org/account/settings/app-passwords/
+# Workspace Settings → OAuth consumers → Add consumer → set Callback to http://127.0.0.1:8080/callback
+[provider.oauth2]
+client_id = "YOUR_BITBUCKET_CLIENT_ID"
+client_secret = "YOUR_BITBUCKET_CLIENT_SECRET"
+auth_url = "https://bitbucket.org/site/oauth2/authorize"
+token_url = "https://bitbucket.org/site/oauth2/access_token"
+redirect_uri = "http://127.0.0.1:8080/callback"
+scopes = [
+    "account",
+    "email",
+    "repository",
+    "repository:write",
+]
+user_info_url = "https://api.bitbucket.org/2.0/user"
+user_info_name_field = "display_name"
+user_info_username_field = "username"
+user_info_email_field = "username"

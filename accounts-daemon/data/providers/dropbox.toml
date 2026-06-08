@@ -1,0 +1,29 @@
+[provider]
+id = "dropbox"
+display_name = "Dropbox"
+auth_type = "OAuth2"
+icon = "dropbox.svg"
+brand_color = "#0061FF"
+services = ["Files"]
+
+# Requires registering an OAuth2 app at https://www.dropbox.com/developers/apps
+# Create an app → Scoped access → Full Dropbox → get client_id and client_secret.
+[provider.oauth2]
+client_id = "YOUR_DROPBOX_CLIENT_ID"
+client_secret = "YOUR_DROPBOX_CLIENT_SECRET"
+auth_url = "https://www.dropbox.com/oauth2/authorize"
+token_url = "https://api.dropboxapi.com/oauth2/token"
+redirect_uri = "http://127.0.0.1:8080/callback"
+scopes = [
+    "account_info.read",
+    "files.content.read",
+    "files.content.write",
+    "files.metadata.read",
+]
+user_info_url = "https://api.dropboxapi.com/2/users/get_current_account"
+user_info_name_field = "name.display_name"
+user_info_username_field = "email"
+user_info_email_field = "email"
+
+[provider.oauth2.extra_params]
+token_access_type = "offline"

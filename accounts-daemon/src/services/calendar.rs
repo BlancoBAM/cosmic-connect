@@ -1,8 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 use std::collections::HashMap;
 
 use accounts::{
     AccountService, ServiceConfig,
-    models::{Account, Provider, Service},
+    models::{Account, Service},
 };
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -13,6 +15,18 @@ use zbus::{
 
 use crate::CONNECTION;
 
+/// Provider-specific CalDAV endpoint configurations.
+fn caldav_uri(provider_id: &str) -> Option<&'static str> {
+    match provider_id {
+        "google" => Some("https://apidata.googleusercontent.com/caldav/v2/"),
+        "microsoft" => Some("https://outlook.office365.com/"),
+        "icloud" => Some("https://caldav.icloud.com/"),
+        "proton" => Some("https://calendar.proton.me/"),
+        "nextcloud" => None, // configured per-account via provider config
+        _ => None,
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct CalendarService {
     account: Account,
@@ -22,19 +36,25 @@ impl CalendarService {
     pub fn new(account: Account) -> Self {
         Self { account }
     }
+
+    fn dbus_path(&self) -> String {
+        format!(
+            "/io/github/blancobam/CosmicConnect/Calendar/{}",
+            self.account.dbus_id()
+        )
+    }
 }
 
-#[interface(name = "dev.edfloreshz.Accounts.Calendar")]
+#[interface(name = "io.github.blancobam.CosmicConnect.Calendar")]
 impl CalendarService {
     #[zbus(property)]
     async fn uri(&self) -> Result<String> {
-        if self.account.provider == Provider::Google {
-            Ok("https://apidata.googleusercontent.com/caldav/v2/".to_string())
-        } else if self.account.provider == Provider::Microsoft {
-            Ok("https://outlook.office365.com/".to_string())
-        } else {
-            Err(Error::Failed("Unsupported provider".to_string()))
-        }
+        caldav_uri(&self.account.provider_id)
+            .map(|s| s.to_string())
+            .ok_or_else(|| Error::Failed(format!(
+                "No CalDAV URI configured for provider '{}'",
+                self.account.provider_id
+            )))
     }
 
     #[zbus(property)]
@@ -50,7 +70,7 @@ impl AccountService for CalendarService {
     }
 
     fn interface_name(&self) -> &str {
-        "dev.edfloreshz.Accounts.Calendar"
+        "io.github.blancobam.CosmicConnect.Calendar"
     }
 
     fn is_supported(&self, account: &Account) -> bool {
@@ -60,62 +80,45 @@ impl AccountService for CalendarService {
     async fn get_config(&self, account: &Account) -> Result<ServiceConfig> {
         let mut settings = HashMap::new();
 
-        match account.provider {
-            Provider::Google => {
-                settings.insert(
-                    "uri".to_string(),
-                    "https://apidata.googleusercontent.com/caldav/v2/".into(),
-                );
-            }
-            Provider::Microsoft => {
-                settings.insert("uri".to_string(), "https://outlook.office365.com/".into());
-            }
+        if let Some(uri) = caldav_uri(&account.provider_id) {
+            settings.insert("uri".to_string(), uri.into());
         }
-
         settings.insert("accept_ssl_errors".to_string(), false.into());
 
         Ok(ServiceConfig {
             service_type: "Calendar".to_string(),
-            provider_type: account.provider.to_string(),
+            provider_type: account.provider_id.clone(),
             settings,
         })
     }
 
     async fn add_service(&self) -> Result<bool> {
         tracing::info!(
-            "Adding a calendar service for account {}",
-            self.account.dbus_id()
+            "Registering CalDAV service for account {} ({})",
+            self.account.dbus_id(),
+            self.account.provider_id
         );
         if let Some(connection) = CONNECTION.get() {
             connection
                 .object_server()
-                .at(
-                    format!(
-                        "/dev/edfloreshz/Accounts/Calendar/{}",
-                        self.account.dbus_id()
-                    ),
-                    self.clone(),
-                )
+                .at(self.dbus_path(), self.clone())
                 .await?;
         }
-        Ok(false)
+        Ok(true)
     }
 
     async fn remove_service(&self) -> Result<bool> {
         tracing::info!(
-            "Removing calendar service for account {}",
+            "Removing CalDAV service for account {}",
             self.account.dbus_id()
         );
         if let Some(connection) = CONNECTION.get() {
             connection
                 .object_server()
-                .remove::<CalendarService, String>(format!(
-                    "/dev/edfloreshz/Accounts/Calendar/{}",
-                    self.account.dbus_id()
-                ))
+                .remove::<CalendarService, String>(self.dbus_path())
                 .await?;
         }
-        Ok(false)
+        Ok(true)
     }
 
     async fn ensure_credentials(&self, _account: &mut Account) -> Result<()> {

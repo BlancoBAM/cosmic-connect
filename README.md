@@ -110,3 +110,4 @@ accounts-daemon (background service)
 
 GPL-3.0-only. Original work © Eduardo Flores. Fork modifications © BlancoBAM.
 # cosmic-connect
+# cosmic-connect

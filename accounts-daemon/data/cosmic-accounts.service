@@ -1,10 +1,11 @@
 [Unit]
-Description=Online Accounts for COSMIC
+Description=CosmicConnect Account Management Daemon
+Documentation=https://github.com/BlancoBAM/cosmic-connect
 After=graphical-session.target
 
 [Service]
 Type=dbus
-BusName=dev.edfloreshz.Accounts
+BusName=io.github.blancobam.CosmicConnect
 ExecStart=/usr/bin/accounts-daemon
 Restart=on-failure
 RestartSec=1

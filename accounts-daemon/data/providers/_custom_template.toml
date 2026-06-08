@@ -1,0 +1,42 @@
+# CosmicConnect Custom Provider Template
+# Copy this file to ~/.config/cosmic-connect/providers/myprovider.toml
+# and fill in your details.
+#
+# Supported auth_type values:
+#   "OAuth2"             — browser-based OAuth2/OIDC flow
+#   "UsernamePassword"   — native in-app username + password dialog
+#   "AppSpecificPassword"— app-specific password (like iCloud)
+#
+# Supported services values (any combination):
+#   "Email", "Calendar", "Contacts", "Todo",
+#   "Files", "GitCredentials", "Vpn", "PasswordManager", "OpenDesktopStore"
+
+[provider]
+id = "myprovider"              # Unique ID (lowercase, no spaces)
+display_name = "My Provider"   # Human-readable name shown in UI
+auth_type = "OAuth2"           # See above
+icon = "myprovider.svg"        # Icon filename in resources/img/ (or absolute path)
+brand_color = "#888888"        # Hex color for card accent
+services = ["Email", "Calendar", "Contacts"]
+
+# --- OAuth2 configuration (required when auth_type = "OAuth2") ---
+[provider.oauth2]
+client_id = "YOUR_CLIENT_ID"
+client_secret = "YOUR_CLIENT_SECRET"
+auth_url = "https://example.com/oauth2/authorize"
+token_url = "https://example.com/oauth2/token"
+redirect_uri = "http://127.0.0.1:8080/callback"
+scopes = ["openid", "email", "profile"]
+user_info_url = "https://example.com/api/userinfo"
+user_info_name_field = "name"
+user_info_username_field = "email"
+user_info_email_field = "email"
+
+# Optional: extra query parameters appended to the auth URL
+[provider.oauth2.extra_params]
+# access_type = "offline"
+
+# --- API configuration (required when auth_type = "UsernamePassword" or "AppSpecificPassword") ---
+# [provider.api]
+# api_base = "https://example.com/api"
+# provider_kind = "generic_password"   # Use "generic_password" for IMAP/CalDAV

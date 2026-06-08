@@ -1,0 +1,12 @@
+[provider]
+id = "ente"
+display_name = "Ente"
+auth_type = "UsernamePassword"
+icon = "ente.svg"
+brand_color = "#F96B6A"
+services = ["Files"]
+
+# Ente authenticates via their open-source API — no OAuth2 registration needed.
+[provider.api]
+api_base = "https://api.ente.io"
+provider_kind = "ente"
