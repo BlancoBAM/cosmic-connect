@@ -1,5 +1,11 @@
 # CosmicConnect
 
+![CosmicConnect Banner](resources/cosmic-connect-banner.png)
+
+[![Rust](https://img.shields.io/badge/Rust-v1.75%2B-orange?logo=rust&style=flat-square)](https://www.rust-lang.org)
+[![COSMIC DE](https://img.shields.io/badge/COSMIC-Desktop_Environment-blue?logo=linux&style=flat-square)](https://github.com/pop-os/cosmic-epoch)
+[![License](https://img.shields.io/badge/License-GPL--3.0--only-red?style=flat-square)](LICENSE)
+
 **A fork of [cosmic-utils/accounts](https://github.com/cosmic-utils/accounts) by [@BlancoBAM](https://github.com/BlancoBAM).**
 
 CosmicConnect is an online account management service for the [COSMIC desktop](https://system76.com/cosmic). It provides a system-wide background daemon that manages OAuth2, SRP, and API-based authentication for multiple providers, exposing credentials to desktop services via D-Bus.

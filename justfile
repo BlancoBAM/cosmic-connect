@@ -63,6 +63,10 @@ install-gui: build-gui
     sudo mkdir -p /usr/share/icons/hicolor/scalable/apps
     sudo cp accounts-ui/resources/icons/hicolor/scalable/apps/icon.svg \
         /usr/share/icons/hicolor/scalable/apps/io.github.blancobam.CosmicConnect.svg 2>/dev/null || true
+    sudo mkdir -p /usr/share/icons/hicolor/256x256/apps
+    sudo cp resources/cosmic-connect-icon.png /usr/share/icons/hicolor/256x256/apps/io.github.blancobam.CosmicConnect.png
+    sudo mkdir -p /usr/share/icons/hicolor/512x512/apps
+    sudo cp resources/cosmic-connect-icon.png /usr/share/icons/hicolor/512x512/apps/io.github.blancobam.CosmicConnect.png
 
 # Install everything (requires sudo)
 install: build install-daemon install-providers install-gui
@@ -79,6 +83,8 @@ uninstall:
     sudo rm -f /usr/lib/systemd/user/cosmic-accounts.service
     sudo rm -f /usr/share/applications/io.github.blancobam.CosmicConnect.desktop
     sudo rm -f /usr/share/icons/hicolor/scalable/apps/io.github.blancobam.CosmicConnect.svg
+    sudo rm -f /usr/share/icons/hicolor/256x256/apps/io.github.blancobam.CosmicConnect.png
+    sudo rm -f /usr/share/icons/hicolor/512x512/apps/io.github.blancobam.CosmicConnect.png
     sudo rm -rf /usr/share/cosmic-connect
 
 # ── Development ───────────────────────────────────────────────────────────────
